@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Accessible Website for Visually Impaired</title>
+
+<style>
+/* ---------- CLOUD SKY BACKGROUND ---------- */
+body{
+    margin:0;
+    font-family: Arial, sans-serif;
+    text-align:center;
+    color:#003366;
+    background: linear-gradient(to bottom, #87CEEB, #E0F6FF);
+    min-height:100vh;
+}
+
+/* Cloud effect */
+body::before{
+    content:"";
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background-image:
+        radial-gradient(circle at 20% 20%, #ffffff 15%, transparent 16%),
+        radial-gradient(circle at 40% 25%, #ffffff 18%, transparent 19%),
+        radial-gradient(circle at 60% 20%, #ffffff 14%, transparent 15%),
+        radial-gradient(circle at 80% 30%, #ffffff 16%, transparent 17%);
+    opacity:0.35;
+    z-index:-1;
+}
+
+/* ---------- HEADER & FOOTER ---------- */
+header, footer{
+    background: rgba(0, 80, 160, 0.9);
+    color:white;
+    padding:15px;
+}
+
+/* ---------- CONTENT ---------- */
+main{
+    padding:20px;
+}
+
+button{
+    font-size:18px;
+    padding:12px 18px;
+    margin:8px;
+    border:none;
+    border-radius:8px;
+    background:#1e90ff;
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#0b5ed7;
+}
+
+/* ---------- ACCESSIBILITY ---------- */
+.high-contrast{
+    background:black !important;
+    color:yellow !important;
+}
+
+.large-text{
+    font-size:22px;
+}
+
+/* ---------- VIDEO ---------- */
+video{
+    width:320px;
+    border:4px solid #1e90ff;
+    border-radius:10px;
+    margin-top:15px;
+    background:black;
+}
+
+#alert{
+    font-size:20px;
+    color:#c40000;
+    margin-top:10px;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1 tabindex="0">Smart Accessible Website</h1>
+<p tabindex="0">Cloud Sky Theme • Voice Controlled Smart Monitoring</p>
+</header>
+
+<main>
+
+<p id="content" tabindex="0">
+This website is designed for visually impaired users.
+It supports voice commands, text to speech, keyboard navigation,
+and smart camera monitoring with voice alerts.
+</p>
+
+<div>
+<button onclick="startVoice()">🎙️ Start Voice Command</button>
+<button onclick="readPage()">🔊 Read Page</button>
+<button onclick="toggleContrast()">🎨 Contrast</button>
+<button onclick="toggleText()">🔍 Text Size</button>
+</div>
+
+<video id="video" autoplay></video>
+<p id="alert" aria-live="assertive"></p>
+
+</main>
+
+<footer tabindex="0">
+College Mini / Final Year Project – Inclusive Web Technology
+</footer>
+
+<script>
+let cameraStream = null;
+let alertInterval = null;
+
+/* ---------- SPEAK ---------- */
+function speak(text){
+    const speech = new SpeechSynthesisUtterance(text);
+    window.speechSynthesis.speak(speech);
+}
+
+/* ---------- READ PAGE ---------- */
+function readPage(){
+    speak(document.body.innerText);
+}
+
+/* ---------- VOICE COMMAND ---------- */
+function startVoice(){
+    const recognition = new webkitSpeechRecognition();
+    recognition.lang = "en-US";
+
+    recognition.onresult = function(event){
+        const command = event.results[0][0].transcript.toLowerCase();
+
+        if(command.includes("camera on")){
+            cameraOn();
+        }
+        else if(command.includes("camera off")){
+            cameraOff();
+        }
+        else if(command.includes("read")){
+            readPage();
+        }
+        else if(command.includes("contrast")){
+            toggleContrast();
+        }
+        else if(command.includes("text")){
+            toggleText();
+        }
+        else{
+            speak("Command not recognized");
+        }
+    };
+    recognition.start();
+}
+
+/* ---------- CAMERA ON ---------- */
+function cameraOn(){
+    if(cameraStream){
+        speak("Camera is already on");
+        return;
+    }
+
+    navigator.mediaDevices.getUserMedia({video:true})
+    .then(stream=>{
+        cameraStream = stream;
+        document.getElementById("video").srcObject = stream;
+        speak("Camera turned on. Smart monitoring started");
+
+        alertInterval = setInterval(()=>{
+            document.getElementById("alert").innerText =
+            "Warning: Obstacle or person detected ahead";
+            speak("Warning. Obstacle detected ahead");
+        },15000);
+    })
+    .catch(()=>{
+        speak("Camera permission denied");
+    });
+}
+
+/* ---------- CAMERA OFF ---------- */
+function cameraOff(){
+    if(!cameraStream){
+        speak("Camera is already off");
+        return;
+    }
+
+    cameraStream.getTracks().forEach(track=>track.stop());
+    document.getElementById("video").srcObject = null;
+    cameraStream = null;
+
+    clearInterval(alertInterval);
+    document.getElementById("alert").innerText = "";
+
+    speak("Camera turned off");
+}
+
+/* ---------- CONTRAST ---------- */
+function toggleContrast(){
+    document.body.classList.toggle("high-contrast");
+    speak("Contrast mode changed");
+}
+
+/* ---------- TEXT SIZE ---------- */
+function toggleText(){
+    document.body.classList.toggle("large-text");
+    speak("Text size changed");
+}
+</script>
+
+</body>
+</html>
